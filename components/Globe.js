@@ -91,7 +91,8 @@ function Earth() {
     function draw(now) {
       if (!reduced.matches) frame = requestAnimationFrame(draw);
       if (last && now - last < 40) return;
-      if (last) angle += (Math.min(now - last, 100) * 2 * Math.PI) / 150000;
+      // Decrease the longitude facing the viewer so the land moves east.
+      if (last) angle -= (Math.min(now - last, 100) * 2 * Math.PI) / 150000;
       last = now;
       const sin = Math.sin(angle),
         cos = Math.cos(angle);
