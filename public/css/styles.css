@@ -442,6 +442,7 @@ form input:focus {
 .globe svg {
   display: block;
   width: 100%;
+  overflow: visible;
 }
 .globe canvas {
   position: absolute;
