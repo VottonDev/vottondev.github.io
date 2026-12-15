@@ -704,3 +704,77 @@ body[data-theme="sepia"] {
 .moon:is(:hover, :focus-visible) svg {
   animation-play-state: paused;
 }
+
+dialog.arcade {
+  width: min(900px, 97vw, calc(99svh - 130px));
+  max-height: 99svh;
+}
+.uplink header,
+.uplink-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 12px;
+  font-size: clamp(11px, 3vw, 13px);
+  background: var(--panel);
+}
+.arena {
+  position: relative;
+  border-block: 1px solid var(--line);
+}
+.arena canvas {
+  display: block;
+  width: 100%;
+  touch-action: none;
+  cursor: crosshair;
+  outline-offset: -2px;
+}
+.uplink-status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: clamp(6px, 2vh, 14px);
+  text-align: center;
+  font-size: clamp(11px, 3vw, 14px);
+  background: linear-gradient(transparent -25%, var(--sky) 35% 65%, transparent 125%);
+}
+.uplink-status strong {
+  font-size: clamp(16px, 4vw, 24px);
+  font-weight: 400;
+}
+.uplink-status small {
+  letter-spacing: 0.12em;
+  color: var(--muted);
+}
+.uplink-actions {
+  display: flex;
+  gap: 10px;
+}
+.uplink-actions button {
+  flex: 1;
+  white-space: nowrap;
+  background: var(--ink);
+  color: var(--sky);
+  padding: 10px 12px;
+}
+.uplink-controls .touch {
+  display: none;
+}
+@media (pointer: coarse) {
+  .uplink-controls .keys {
+    display: none;
+  }
+  .uplink-controls .touch {
+    display: inline;
+  }
+}
+.run-report {
+  display: grid;
+  gap: 3px;
+  color: var(--muted);
+}
+.uplink header button {
+  font-size: inherit;
+  letter-spacing: normal;
+}

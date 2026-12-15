@@ -46,7 +46,7 @@ export default function Home() {
       onClickCapture={(event) => {
         const control = event.target.closest("button, a");
         // The terminal and moon already play their own opening chime.
-        if (audio.sound && control && !control.matches(".prompt, .moon")) {
+        if (audio.sound && control && !control.matches(".prompt, .moon, .uplink button")) {
           audio.tone();
         }
       }}
@@ -114,7 +114,8 @@ export default function Home() {
       </section>
       <footer>
         <iframe
-          src="https://www.youtube.com/embed/8jpJM6nc6fE?autoplay=1&loop=1&playlist=8jpJM6nc6fE"
+          id="soundtrack"
+          src="https://www.youtube.com/embed/8jpJM6nc6fE?enablejsapi=1&autoplay=1&loop=1&playlist=8jpJM6nc6fE"
           title="Amusement Park by Keigo Hoashi — music player"
           allow="autoplay; encrypted-media; picture-in-picture"
           allowFullScreen

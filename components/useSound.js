@@ -74,5 +74,5 @@ export default function useSound() {
     else wind.current = source;
     return true;
   }
-  return { sound, toggleSound, tone, noise };
+  return { sound, toggleSound, tone, noise, context };
 }

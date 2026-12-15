@@ -7,6 +7,7 @@ export const titles = {
   F: "Fatal Exception",
   G: "Gone Fishing",
   H: "Hello World",
+  I: "Signal Restored",
   Y: "Yet Again",
   Z: "Zero Purpose",
 };

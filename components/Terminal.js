@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { Moon } from "./Sky";
 import Relay from "./Relay";
 import { titles, logs, philosophy, hidden, fish, filters } from "./archive";
+
+const Uplink = dynamic(() => import("./Uplink"), {
+  loading: () => <p>Connecting…</p>,
+});
 
 const sequence = "↑↑↓↓←→←→ba";
 const arrows = {
@@ -32,6 +37,8 @@ function load() {
       data[key] = saved[key].filter((item) => typeof item === "string");
   }
   if (filters.includes(saved?.theme)) data.theme = saved.theme;
+  if (Number.isFinite(saved?.bestTime) && saved.bestTime > 0)
+    data.bestTime = saved.bestTime;
   if (saved?.reborn) data.reborn = true;
   if (saved?.last) {
     data.visits = (Number(saved.visits) || 1) + 1;
@@ -60,6 +67,7 @@ export default function Terminal({ audio }) {
   const [status, setStatus] = useState("Online");
   const [lines, setLines] = useState([]);
   const [reboot, setReboot] = useState(false);
+  const [playing, setPlaying] = useState(false);
   const [relay, setRelay] = useState(false);
   const [catchTime, setCatchTime] = useState(null);
   const [confirm, setConfirm] = useState(false);
@@ -78,7 +86,7 @@ export default function Terminal({ audio }) {
   function ending(id) {
     if (endings.includes(id)) return;
     add("endings", id);
-    if (sound) tone([392, 523, 659]);
+    if (sound && id !== "I") tone([392, 523, 659]);
     setNotice("[" + id + "] " + titles[id]);
     clearTimeout(timeout.current);
     timeout.current = setTimeout(() => setNotice(""), 3600);
@@ -183,7 +191,10 @@ export default function Terminal({ audio }) {
   }, [reboot]);
   useEffect(() => {
     modal.current.scrollTop = modal.current.scrollHeight;
-  }, [lines, relay]);
+  }, [lines, relay, playing]);
+  useEffect(() => {
+    if (!playing && modal.current.open) input.current.focus();
+  }, [playing]);
   function lunar() {
     const midnight = new Date().getHours() === 0;
     setLines([
@@ -191,6 +202,7 @@ export default function Terminal({ audio }) {
       midnight
         ? "00:00  The lights on the far side blinked first."
         : "One log is only available between midnight and 01:00 local time.",
+      "Unlisted channel detected. Type link to connect.",
       "The receiver is still connected. Try logs, recover or transmit.",
     ]);
     setRelay(false);
@@ -317,7 +329,7 @@ export default function Terminal({ audio }) {
         return "Channel 07 · Anonymous relay";
       case "reincarnate":
         setConfirm(true);
-        return "Reset this browser’s endings, badges and palette? Type confirm to proceed or anything else to cancel.";
+        return "Reset this browser’s endings, badges, best time and palette? Type confirm to proceed or anything else to cancel.";
       default:
         return "Command unknown. Type help.";
     }
@@ -340,6 +352,10 @@ export default function Terminal({ audio }) {
     if (cmd === "exit" || cmd === "contact") {
       modal.current.close();
       if (cmd === "contact") document.querySelector("#contact + dl a").focus();
+      return;
+    }
+    if (cmd === "link") {
+      setPlaying(true);
       return;
     }
     if (cmd === "clear") {
@@ -372,8 +388,10 @@ export default function Terminal({ audio }) {
       <Moon onClick={lunar} />
       <dialog
         ref={modal}
-        aria-label="Terminal"
+        className={playing ? "arcade" : undefined}
+        aria-label={playing ? "Uplink" : "Terminal"}
         onClose={() => {
+          setPlaying(false);
           setRelay(false);
           setConfirm(false);
         }}
@@ -381,7 +399,19 @@ export default function Terminal({ audio }) {
           if (e.target === modal.current) modal.current.close();
         }}
       >
-        <form onSubmit={run}>
+        {playing && (
+          <Uplink
+            audio={audio}
+            bestTime={memory.bestTime}
+            onWin={(time) => {
+              ending("I");
+              if (!memory.bestTime || time < memory.bestTime)
+                save((old) => ({ ...old, bestTime: time }));
+            }}
+            onExit={() => setPlaying(false)}
+          />
+        )}
+        <form hidden={playing} onSubmit={run}>
           <div className="system">
             <h2>Terminal</h2>
             <button type="button" onClick={() => modal.current.close()}>
