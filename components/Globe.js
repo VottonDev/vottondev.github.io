@@ -34,6 +34,60 @@ function Earth() {
     let frame,
       last = 0,
       angle = 20 * rad;
+    // Paint coverage directly into one reusable buffer. Thousands of tiny
+    // arcs in a single canvas path are expensive to rasterize.
+    const size = el.width;
+    const scale = size / 2;
+    const image = ctx.createImageData(size, size);
+    const pixels = image.data;
+    const roll = -13 * rad;
+    const dx = scale * Math.cos(roll);
+    const dy = scale * Math.sin(roll);
+
+    function dot(x, y, radius) {
+      const edge = radius + 0.5;
+      const left = Math.max(0, Math.ceil(x - edge));
+      const right = Math.min(size - 1, Math.floor(x + edge));
+      const bottom = Math.min(size - 1, Math.floor(y + edge));
+      for (let j = Math.max(0, Math.ceil(y - edge)); j <= bottom; j++) {
+        const row = (j - y) ** 2;
+        for (let i = left; i <= right; i++) {
+          const distance = Math.sqrt(row + (i - x) ** 2);
+          const alpha = (j * size + i) * 4 + 3;
+          pixels[alpha] = Math.max(pixels[alpha], 255 * (edge - distance));
+        }
+      }
+    }
+
+    // Scan along the longer axis, shading the nearest pixel and its
+    // two neighbours by their perpendicular distance to the grid line.
+    function segment(x0, y0, x1, y1) {
+      const steep = Math.abs(y1 - y0) > Math.abs(x1 - x0);
+      const start = steep ? y0 : x0;
+      const end = steep ? y1 : x1;
+      if (start === end) return;
+      const slope = (steep ? x1 - x0 : y1 - y0) / (end - start);
+      const normal = 1 / Math.sqrt(1 + slope * slope);
+      const last = Math.min(size - 1, Math.round(Math.max(start, end)));
+      for (
+        let i = Math.max(0, Math.round(Math.min(start, end)));
+        i <= last;
+        i++
+      ) {
+        const center = (steep ? x0 : y0) + (i - start) * slope;
+        const middle = Math.round(center);
+        for (let j = middle - 1; j <= middle + 1; j++) {
+          if (j < 0 || j >= size) continue;
+          const alpha = (steep ? j * size + i : i * size + j) * 4 + 3;
+          const coverage = Math.min(
+            1,
+            0.5 + 0.002 * scale - Math.abs(j - center) * normal,
+          );
+          pixels[alpha] = Math.max(pixels[alpha], 255 * 0.42 * coverage);
+        }
+      }
+    }
+
     function draw(now) {
       if (!reduced.matches) frame = requestAnimationFrame(draw);
       if (last && now - last < 40) return;
@@ -45,43 +99,45 @@ function Earth() {
       let x, y;
       function project([east, north, front]) {
         const depth = front * cos + east * sin;
-        x = east * cos - front * sin;
-        y = depth * sinTilt - north * cosTilt;
+        const u = east * cos - front * sin;
+        const v = depth * sinTilt - north * cosTilt;
+        x = scale - 0.5 + u * dx - v * dy;
+        y = scale - 0.5 + u * dy + v * dx;
         return depth * cosTilt + north * sinTilt;
       }
-      ctx.setTransform(300, 0, 0, 300, 300, 300);
-      ctx.clearRect(-1, -1, 2, 2);
-      ctx.rotate(-13 * rad);
-      ctx.strokeStyle = ctx.fillStyle = getComputedStyle(el).color;
-      ctx.lineWidth = 0.004;
-      ctx.globalAlpha = 0.42;
-      ctx.beginPath();
+      for (let i = 3; i < pixels.length; i += 4) pixels[i] = 0;
       for (const line of grid) {
-        let visible = false;
+        let visible = false,
+          prevX,
+          prevY;
         for (const p of line) {
           if (project(p) < 0) {
             visible = false;
             continue;
           }
-          if (visible) ctx.lineTo(x, y);
-          else ctx.moveTo(x, y);
+          if (visible) segment(prevX, prevY, x, y);
+          prevX = x;
+          prevY = y;
           visible = true;
         }
       }
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-      ctx.beginPath();
       for (const p of land) {
         const depth = project(p);
-        if (depth <= 0) continue;
-        const radius = 0.0085 * Math.sqrt(depth);
-        ctx.moveTo(x + radius, y);
-        ctx.arc(x, y, radius, 0, Math.PI * 2);
+        if (depth > 0) dot(x, y, 0.0085 * scale * Math.sqrt(depth));
       }
-      ctx.fill();
+      ctx.putImageData(image, 0, 0);
     }
     function restart() {
       cancelAnimationFrame(frame);
+      // Resolve the theme colour once, including on reduced-motion redraws.
+      ctx.fillStyle = getComputedStyle(el).color;
+      ctx.fillRect(0, 0, 1, 1);
+      const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+      for (let i = 0; i < pixels.length; i += 4) {
+        pixels[i] = r;
+        pixels[i + 1] = g;
+        pixels[i + 2] = b;
+      }
       last = 0;
       draw(performance.now());
     }
